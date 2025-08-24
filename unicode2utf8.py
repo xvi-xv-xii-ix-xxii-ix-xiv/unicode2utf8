@@ -1,31 +1,32 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+
 import argparse
 import csv
 import json
-import os
 import re
 import sys
 
 
-def parse_code(code_str: str) -> int:
-    """Converts a string like '61572' or 'U+F084' to an integer (character code)."""
-    code_str = code_str.strip().upper()
-    if code_str.startswith("U+"):
-        return int(code_str[2:], 16)
-    return int(code_str, 10)
-
-
-def parse_range(expr: str):
-    """Parses either a single code or a range."""
+def parse_range(expr: str) -> list[int]:
+    """Parse a range expression like 'U+F000-U+F0FF' or '61440-61695' into a list of codepoints"""
     if "-" in expr:
-        start, end = expr.split("-", 1)
-        start_code = parse_code(start)
-        end_code = parse_code(end)
-        if start_code > end_code:
-            start_code, end_code = end_code, start_code
-        return range(start_code, end_code + 1)
+        parts = expr.split("-", 1)
+        start = parse_single_code(parts[0])
+        end = parse_single_code(parts[1])
+        return list(range(start, end + 1))
     else:
-        return [parse_code(expr)]
+        return [parse_single_code(expr)]
+
+
+def parse_single_code(expr: str) -> int:
+    """Parse a single codepoint expression like '61572', 'U+F084', or '0xF084'"""
+    expr = expr.strip().upper()
+    if expr.startswith("U+"):
+        return int(expr[2:], 16)
+    elif expr.startswith("0X"):
+        return int(expr[2:], 16)
+    else:
+        return int(expr)
 
 
 def to_utf8_escape(codepoint: int) -> str:
